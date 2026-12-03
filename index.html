@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>KEERAWI BINGO</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #12081f;
+      --card: #1e1235;
+      --purple: #2d1b4e;
+      --orange: #ff6d00;
+      --green: #00c853;
+      --gold: #ffd700;
+      --gray: #4a5568;
+      --blue: #1976d2;
+      --text: #ffffff;
+      --muted: #a0aec0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 76px;
+    }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 16px; background: var(--purple); position: sticky; top: 0; z-index: 40;
+    }
+    .topbar .brand { font-weight: 800; letter-spacing: 1px; font-size: 14px; }
+    .btn-rules {
+      background: var(--card); border: 1px solid #4a3a6a; color: #fff;
+      padding: 6px 14px; border-radius: 20px; font-size: 13px; cursor: pointer;
+    }
+    .screen { display: none; padding: 16px; }
+    .screen.active { display: block; }
+
+    .welcome { text-align: center; margin-top: 20px; }
+    .welcome .hi { color: var(--muted); font-size: 16px; }
+    .welcome h1 {
+      font-size: 30px; font-weight: 900; margin: 8px 0 24px;
+      background: linear-gradient(180deg, #ffe566, #f5a623);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .stake-box {
+      background: var(--card); border-radius: 20px; padding: 24px 20px;
+      border: 1px solid #3d2a5c; max-width: 360px; margin: 0 auto;
+    }
+    .stake-label {
+      font-size: 12px; letter-spacing: 2px; color: var(--muted);
+      text-align: center; margin-bottom: 16px;
+    }
+    .stake-label::after {
+      content: ""; display: block; width: 60px; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      margin: 8px auto 0;
+    }
+    .btn-play {
+      width: 100%; background: linear-gradient(180deg, #00e676, #00c853);
+      border: none; border-radius: 30px; padding: 16px;
+      font-size: 20px; font-weight: 800; color: #0a1f0a; cursor: pointer;
+      box-shadow: 0 4px 20px rgba(0, 200, 83, 0.4);
+    }
+    .btn-play:active { transform: scale(0.98); }
+    .wallet-line { text-align: center; margin-top: 18px; color: var(--muted); font-size: 12px; letter-spacing: 1px; }
+    .wallet-amt { font-size: 28px; font-weight: 700; margin-top: 4px; }
+
+    .bar-row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .chip {
+      flex: 1; min-width: 68px; background: var(--purple); border-radius: 12px;
+      padding: 8px 4px; text-align: center; font-size: 11px;
+    }
+    .chip span { display: block; color: var(--muted); font-size: 9px; }
+    .chip strong { font-size: 13px; }
+    .chip.timer strong { color: var(--gold); }
+    .toolbar { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .toolbar button {
+      background: var(--purple); border: none; color: #fff;
+      padding: 8px 12px; border-radius: 12px; font-size: 12px; cursor: pointer;
+    }
+    .page-info { text-align: center; color: var(--muted); font-size: 12px; margin: 6px 0 10px; }
+
+    .grid {
+      display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px;
+    }
+    .cell {
+      background: var(--orange); border-radius: 8px; padding: 9px 0;
+      text-align: center; font-weight: 700; font-size: 12px; cursor: pointer;
+      user-select: none;
+    }
+    .cell.sold { background: var(--gray); color: #cbd5e0; cursor: not-allowed; }
+    .cell.mine {
+      background: var(--blue); box-shadow: 0 0 0 2px #90caf9;
+    }
+    .cell:active:not(.sold) { filter: brightness(1.12); }
+
+    .card-box {
+      background: var(--card); border-radius: 16px; padding: 18px;
+      border: 1px solid #3d2a5c; margin-bottom: 12px;
+    }
+    .card-box h3 { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+    .big { font-size: 26px; font-weight: 800; }
+    .btn-row { display: flex; gap: 10px; margin-top: 12px; }
+    .btn {
+      flex: 1; padding: 12px; border: none; border-radius: 12px;
+      font-weight: 700; cursor: pointer; font-size: 14px;
+    }
+    .btn-green { background: var(--green); color: #000; }
+    .btn-outline { background: transparent; border: 1px solid #5a4a7a; color: #fff; }
+
+    .mine-list {
+      margin-top: 12px; padding: 10px; background: #1a1030; border-radius: 10px;
+      font-size: 13px; color: #90caf9; min-height: 24px;
+    }
+
+    .bottom {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #0d0618; border-top: 1px solid #2a1a40;
+      display: flex; justify-content: space-around; padding: 8px 0 14px;
+      z-index: 50;
+    }
+    .nav-item {
+      text-align: center; color: var(--muted); font-size: 10px;
+      cursor: pointer; padding: 4px 6px; min-width: 54px;
+    }
+    .nav-item.active { color: var(--green); }
+    .nav-item .ico { font-size: 18px; display: block; margin-bottom: 2px; }
+
+    .toast {
+      position: fixed; top: 56px; left: 50%; transform: translateX(-50%);
+      background: #2d3748; color: #fff; padding: 10px 16px; border-radius: 10px;
+      font-size: 13px; display: none; z-index: 100; max-width: 90%;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">KEERAWI BINGO</div>
+    <button class="btn-rules" type="button" onclick="showScreen('rules')">Rules</button>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <!-- HOME -->
+  <div class="screen active" id="screen-home">
+    <div class="welcome">
+      <div class="hi">Welcome to</div>
+      <h1>KEERAWI BINGO</h1>
+      <div class="stake-box">
+        <div class="stake-label">CHOOSE YOUR STAKE</div>
+        <button class="btn-play" type="button" onclick="goPlay()">▶  PLAY 10</button>
+        <div class="wallet-line">WALLET BALANCE</div>
+        <div class="wallet-amt" id="home-balance">0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME GRID 1–600 -->
+  <div class="screen" id="screen-game">
+    <div class="toolbar">
+      <button type="button" onclick="showScreen('home')">← Back</button>
+      <button type="button" onclick="prevPage()">⬅️ Prev</button>
+      <button type="button" onclick="nextPage()">Next ➡️</button>
+      <button type="button" onclick="refreshGrid()">🔄</button>
+    </div>
+    <div class="bar-row">
+      <div class="chip"><span>MAIN</span><strong id="main-w">0</strong></div>
+      <div class="chip"><span>PLAY</span><strong id="play-w">0</strong></div>
+      <div class="chip"><span>STAKE</span><strong>10</strong></div>
+      <div class="chip timer"><span>PAGE</span><strong id="page-label">1</strong></div>
+    </div>
+    <div class="page-info" id="page-info">ካርቴላ 1–48 / 600</div>
+    <div class="grid" id="grid"></div>
+    <div class="mine-list" id="mine-list">የእርስዎ ካርዶች: —</div>
+  </div>
+
+  <!-- SCORES -->
+  <div class="screen" id="screen-scores">
+    <div class="card-box">
+      <h3>🏆 SCORES / WINNERS</h3>
+      <p id="scores-list" style="color:var(--muted);font-size:14px;">እስካሁን አሸናፊ የለም። ቦቱ ላይ ጨዋታ ይጀምሩ።</p>
+      <button class="btn btn-outline" style="width:100%;margin-top:12px;" type="button"
+              onclick="sendToBot({action:'scores'})">ከቦት አድስ</button>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="screen" id="screen-history">
+    <div class="card-box">
+      <h3>🕐 HISTORY</h3>
+      <p style="color:var(--muted);font-size:14px;">የጨዋታ ታሪክ በቦቱ ላይ ይታያል።</p>
+      <button class="btn btn-outline" style="width:100%;margin-top:12px;" type="button"
+              onclick="sendToBot({action:'history'})">History ጠይቅ</button>
+    </div>
+  </div>
+
+  <!-- WALLET -->
+  <div class="screen" id="screen-wallet">
+    <div class="card-box">
+      <h3>MAIN WALLET</h3>
+      <div class="big" id="w-main">0</div>
+    </div>
+    <div class="card-box">
+      <h3>PLAY WALLET</h3>
+      <div class="big" id="w-play">0</div>
+      <div class="btn-row">
+        <button class="btn btn-green" type="button" onclick="doDeposit()">💵 Deposit</button>
+        <button class="btn btn-outline" type="button" onclick="doWithdraw()">💸 Withdraw</button>
+      </div>
+    </div>
+    <p style="text-align:center;color:var(--muted);font-size:12px;margin-top:8px;">
+      Telebirr: <b>0926918375</b> (Yakob)
+    </p>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="screen" id="screen-profile">
+    <div class="card-box">
+      <h3>👤 PROFILE</h3>
+      <p id="profile-name" style="font-size:18px;font-weight:700;">Player</p>
+      <p id="profile-id" style="color:var(--muted);font-size:13px;margin-top:4px;"></p>
+    </div>
+    <div class="card-box">
+      <h3>My Cards</h3>
+      <p id="my-cards" style="color:#90caf9;">—</p>
+      <button class="btn btn-outline" style="width:100%;margin-top:10px;" type="button"
+              onclick="sendToBot({action:'mycards'})">📋 ከቦት አድስ</button>
+    </div>
+  </div>
+
+  <!-- RULES -->
+  <div class="screen" id="screen-rules">
+    <div class="card-box">
+      <h3>📖 Rules</h3>
+      <ol style="padding-left:18px;line-height:1.7;font-size:14px;color:#ddd;">
+        <li>Telebirr deposit → <b>0926918375</b> (Yakob)</li>
+        <li>PLAY 10 → ካርቴላ 1–600 ይምረጡ (Prev/Next)</li>
+        <li>ሰማያዊ = የእርስዎ ካርድ</li>
+        <li>ግራጫ = ተሽጧል</li>
+        <li>አድሚን ጨዋታ ሲጀምር ቁጥሮች ይጠራሉ → Line = BINGO</li>
+      </ol>
+      <button class="btn btn-green" style="width:100%;margin-top:16px;" type="button" onclick="showScreen('home')">OK</button>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="nav-item active" data-screen="home" onclick="nav('home')"><span class="ico">🎮</span>GAME</div>
+    <div class="nav-item" data-screen="scores" onclick="nav('scores')"><span class="ico">🏆</span>SCORES</div>
+    <div class="nav-item" data-screen="history" onclick="nav('history')"><span class="ico">🕐</span>HISTORY</div>
+    <div class="nav-item" data-screen="wallet" onclick="nav('wallet')"><span class="ico">💼</span>WALLET</div>
+    <div class="nav-item" data-screen="profile" onclick="nav('profile')"><span class="ico">👤</span>PROFILE</div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      try {
+        tg.setHeaderColor("#12081f");
+        tg.setBackgroundColor("#12081f");
+      } catch (e) {}
+    }
+
+    // ===== 600 CARDS =====
+    const TOTAL = 600;
+    const PER_PAGE = 48; // 8 columns x 6 rows
+    let page = 0;
+    let sold = new Set();   // empty at start – no fake sold cards
+    let mine = new Set();
+    let balance = { main: 0, play: 0 };
+
+    // load saved mine from localStorage (per device)
+    try {
+      const saved = JSON.parse(localStorage.getItem("kb_mine") || "[]");
+      saved.forEach(n => mine.add(n));
+    } catch (e) {}
+
+    const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+    if (user) {
+      document.getElementById("profile-name").textContent =
+        [user.first_name, user.last_name].filter(Boolean).join(" ") || "Player";
+      document.getElementById("profile-id").textContent = "ID: " + user.id;
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => { el.style.display = "none"; }, 2200);
+    }
+
+    function saveMine() {
+      try {
+        localStorage.setItem("kb_mine", JSON.stringify([...mine]));
+      } catch (e) {}
+    }
+
+    function updateBalances() {
+      ["home-balance", "play-w", "w-play"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = balance.play;
+      });
+      ["main-w", "w-main"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = balance.main;
+      });
+      const list = mine.size ? [...mine].sort((a, b) => a - b).join(", ") : "—";
+      const mc = document.getElementById("my-cards");
+      if (mc) mc.textContent = list;
+      const ml = document.getElementById("mine-list");
+      if (ml) ml.textContent = "የእርስዎ ካርዶች: " + list;
+    }
+
+    function showScreen(name) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      const el = document.getElementById("screen-" + name);
+      if (el) el.classList.add("active");
+      const map = { home: "home", game: "home", rules: "home" };
+      const navName = map[name] || name;
+      document.querySelectorAll(".nav-item").forEach(n => {
+        n.classList.toggle("active", n.dataset.screen === navName);
+      });
+    }
+
+    function nav(name) {
+      showScreen(name === "home" ? "home" : name);
+    }
+
+    function goPlay() {
+      page = 0;
+      buildGrid();
+      showScreen("game");
+    }
+
+    function totalPages() {
+      return Math.ceil(TOTAL / PER_PAGE);
+    }
+
+    function buildGrid() {
+      const g = document.getElementById("grid");
+      g.innerHTML = "";
+      const start = page * PER_PAGE + 1;
+      const end = Math.min(start + PER_PAGE - 1, TOTAL);
+      document.getElementById("page-label").textContent = (page + 1) + "/" + totalPages();
+      document.getElementById("page-info").textContent =
+        "ካርቴላ " + start + "–" + end + " / " + TOTAL;
+
+      for (let i = start; i <= end; i++) {
+        const d = document.createElement("div");
+        d.className = "cell";
+        d.textContent = i;
+        if (sold.has(i)) d.classList.add("sold");
+        if (mine.has(i)) d.classList.add("mine");
+        d.onclick = (function (num, el) {
+          return function () { onCell(num, el); };
+        })(i, d);
+        g.appendChild(d);
+      }
+      updateBalances();
+    }
+
+    function prevPage() {
+      if (page > 0) {
+        page--;
+        buildGrid();
+      } else {
+        toast("መጀመሪያ ገጽ");
+      }
+    }
+
+    function nextPage() {
+      if (page < totalPages() - 1) {
+        page++;
+        buildGrid();
+      } else {
+        toast("መጨረሻ ገጽ (600)");
+      }
+    }
+
+    function onCell(n, el) {
+      if (sold.has(n)) {
+        toast("🔒 #" + n + " ተሽጧል");
+        return;
+      }
+      if (mine.has(n)) {
+        toast("✓ #" + n + " አስቀድሞ የእርስዎ ነው");
+        return;
+      }
+      mine.add(n);
+      el.classList.add("mine");
+      saveMine();
+      updateBalances();
+      toast("✅ ካርቴላ #" + n + " ተመርጧል");
+      sendToBot({ action: "buy", card: n, stake: 10 });
+    }
+
+    function refreshGrid() {
+      buildGrid();
+      toast("🔄 Refreshed");
+      sendToBot({ action: "refresh" });
+    }
+
+    function doDeposit() {
+      toast("💵 Deposit – ቦቱ ላይ መጠን ይላኩ");
+      sendToBot({ action: "deposit" });
+      // close webapp so user sees bot message
+      setTimeout(function () {
+        if (tg && tg.close) tg.close();
+      }, 400);
+    }
+
+    function doWithdraw() {
+      toast("💸 Withdraw – አድሚን ያግኙ");
+      sendToBot({ action: "withdraw" });
+      setTimeout(function () {
+        if (tg && tg.close) tg.close();
+      }, 400);
+    }
+
+    function sendToBot(payload) {
+      payload.ts = Date.now();
+      if (user) payload.user_id = user.id;
+      const data = JSON.stringify(payload);
+      if (tg && tg.sendData) {
+        try {
+          tg.sendData(data);
+        } catch (e) {
+          console.log("sendData", data, e);
+          toast("ቦቱን ከ Web App ቁልፍ ይክፈቱ");
+        }
+      } else {
+        console.log("WebApp data:", data);
+        toast("Telegram ውስጥ ብቻ ይሰራል");
+      }
+    }
+
+    updateBalances();
+  </script>
+</body>
+</html>
